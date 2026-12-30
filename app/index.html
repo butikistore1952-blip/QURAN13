@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quran 13-Line IndoPak</title>
+  <style>
+    @font-face {
+      font-family: "IndoPakCustom";
+      src: url("src/main/assets/fonts/font.ttf");
+    }
+    body {
+      font-family: system-ui, sans-serif;
+      margin: 0;
+      padding: 16px;
+      background: #faf6ee;
+      color: #1f1f1f;
+    }
+    .bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    select, input, button {
+      padding: 8px 10px;
+      font-size: 16px;
+    }
+    .page-box {
+      direction: rtl;
+      font-family: "IndoPakCustom", serif;
+      font-size: 28px;
+      line-height: 2.1;
+      background: #fff;
+      border: 1px solid #d8cfb8;
+      border-radius: 8px;
+      padding: 16px;
+      min-height: 420px;
+    }
+    .note {
+      direction: ltr;
+      font-family: system-ui, sans-serif;
+      font-size: 14px;
+      color: #6b5e45;
+      margin-top: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <button id="prevBtn">Prev</button>
+    <button id="nextBtn">Next</button>
+    <label>Page: <input id="pageInput" type="number" min="1" max="847" value="1" style="width:80px" /></label>
+    <label>Surah: <select id="surahSelect"></select></label>
+    <label>Para: <select id="paraSelect"></select></label>
+  </div>
+
+  <div class="page-box" id="pageBox">
+    Loading...
+    <div class="note">
+      Layout DB has word IDs only; attach the Arabic word-text JSON/SQLite map to render full 13-line text.
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "quran13_last_page";
+    let surahPages = {};
+    let paraPages = {};
+    let currentPage = Number(localStorage.getItem(STORAGE_KEY)) || 1;
+
+    async function init() {
+      const [sRes, pRes] = await Promise.all([
+        fetch("src/main/assets/surah_pages.json"),
+        fetch("src/main/assets/para_pages.json")
+      ]);
+      surahPages = await sRes.json();
+      paraPages = await pRes.json();
+
+      const surahSelect = document.getElementById("surahSelect");
+      Object.keys(surahPages).sort((a, b) => Number(a) - Number(b)).forEach(k => {
+        const opt = document.createElement("option");
+        opt.value = surahPages[k];
+        opt.textContent = `Surah ${k} (p.${surahPages[k]})`;
+        surahSelect.appendChild(opt);
+      });
+
+      const paraSelect = document.getElementById("paraSelect");
+      Object.keys(paraPages).sort((a, b) => Number(a) - Number(b)).forEach(k => {
+        const val = paraPages[k];
+        const opt = document.createElement("option");
+        opt.value = val || "";
+        opt.textContent = val ? `Para ${k} (p.${val})` : `Para ${k} (TODO)`;
+        paraSelect.appendChild(opt);
+      });
+
+      renderPage(currentPage);
+    }
+
+    function renderPage(p) {
+  let num = Number(p);
+  if (num < 1 || !num) num = 1;
+  if (num > 847) num = 847;
+
+  currentPage = num;
+  localStorage.setItem(STORAGE_KEY, String(currentPage));
+
+  document.getElementById("pageInput").value = currentPage;
+  document.getElementById("pageBox").innerHTML =
+    `<div>Page ${currentPage} / 847</div>` +
+    `<div class="note">Ready for word-text table binding + 13-line layout rendering.</div>`;
+}
+
+    document.getElementById("prevBtn").onclick = () => renderPage(currentPage - 1);
+    document.getElementById("nextBtn").onclick = () => renderPage(currentPage + 1);
+    document.getElementById("pageInput").onchange = (e) => renderPage(e.target.value);
+    document.getElementById("surahSelect").onchange = (e) => renderPage(e.target.value);
+    document.getElementById("paraSelect").onchange = (e) => {
+      if (e.target.value) renderPage(e.target.value);
+    };
+
+    init();
+  </script>
+</body>
+</html>
