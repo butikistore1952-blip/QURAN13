@@ -13,6 +13,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          lfs: true
 
       - name: Setup Java
         uses: actions/setup-java@v5
@@ -22,15 +24,18 @@ jobs:
 
       - name: Check project assets
         run: |
-          ls -la app
-          ls -la app/src/main/assets
-          ls -la app/src/main/assets/fonts
+          ls -lh app
+          ls -lh app/src/main/assets
+          ls -lh app/src/main/assets/fonts
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
       - name: Build Debug APK
-        run: gradle assembleDebug
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleDebug --info | grep -i -E "assets|merge.*assets|package.*assets|error|warning" || true
+          ls -lh app/build/outputs/apk/debug/*.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
