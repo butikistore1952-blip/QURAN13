@@ -26,16 +26,13 @@ jobs:
           ls -lh app/src/main/assets
           ls -lh app/src/main/assets/fonts || true
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+      - name: Download Quran PDF
+        run: |
+          mkdir -p app/src/main/assets
+          curl -L -o app/src/main/assets/quran13.pdf "https://github.com/butikistore1952-blip/QURAN13/releases/download/v1.0/Quraan.13.Line.-.30Juz.pdf"
+          ls -lh app/src/main/assets/quran13.pdf
 
       - name: Build Debug APK
         run: |
-          gradle assembleDebug --stacktrace
-          ls -lh app/build/outputs/apk/debug/*.apk
-
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: quran13-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          chmod +x ./gradlew
+          ./gradlew assembleDebug
