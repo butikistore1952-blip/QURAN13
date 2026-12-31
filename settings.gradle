@@ -1,0 +1,2 @@
+rootProject.name = "Quran13"
+include ':app'
